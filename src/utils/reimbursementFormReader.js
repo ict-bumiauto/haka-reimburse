@@ -1,7 +1,7 @@
 /**
- * Membaca Nama dan Dept./Divisi dari PDF form reimbursement.
+ * Membaca Nama, Dept./Divisi, dan Kegiatan dari PDF form reimbursement.
  * Bukan OCR: teks + posisinya diambil langsung dari PDF, lalu dicari label
- * "Nama" / "Dept./Divisi" dan tulisan di sebelah kanannya.
+ * "Nama" / "Dept./Divisi" / "Kegiatan" dan tulisan di sebelah kanannya.
  */
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -10,12 +10,15 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const NAME_LABELS = ['nama'];
 const DEPARTMENT_LABELS = ['deptdivisi', 'departemendivisi'];
+const EVENT_LABELS = ['kegiatan'];
 // Label kolom kanan: pembaca berhenti kalau bertemu salah satunya
 const RIGHT_COLUMN_LABELS = ['tglkegiatan', 'tglinvoicediterima', 'tglinvoice', 'norekening'];
 
 const LINE_TOLERANCE = 3;      // selisih tinggi (pt) yang masih dianggap satu baris
 const MAX_WORD_GAP = 15;       // jarak antar kata dalam satu isian; antar kolom jauh lebih lebar
-const LEFT_BLOCK_RATIO = 0.45; // label yang dicari ada di separuh kiri halaman
+// Label yang dicari ada di kolom paling kiri (±10% dari tepi halaman). Batas dibuat sempit
+// supaya kata "Kegiatan" pada label "Tgl Kegiatan" (kolom kanan) tidak tertukar.
+const LEFT_BLOCK_RATIO = 0.3;
 
 // "Dept./Divisi" -> "deptdivisi" (huruf kecil, tanpa spasi dan tanda baca)
 function normalize(text) {
@@ -40,11 +43,12 @@ export async function readApplicantDetailsFromPdf(file) {
 
   const result = {
     requesterName: readValueNextToLabel(items, pageWidth, NAME_LABELS),
-    department: readValueNextToLabel(items, pageWidth, DEPARTMENT_LABELS)
+    department: readValueNextToLabel(items, pageWidth, DEPARTMENT_LABELS),
+    eventName: readValueNextToLabel(items, pageWidth, EVENT_LABELS)
   };
 
-  if (!result.requesterName && !result.department) {
-    console.warn('Nama/Dept tidak ditemukan. Teks yang terbaca dari PDF:', items.map(i => i.text));
+  if (!result.requesterName && !result.department && !result.eventName) {
+    console.warn('Nama/Dept/Kegiatan tidak ditemukan. Teks yang terbaca dari PDF:', items.map(i => i.text));
   }
   return result;
 }

@@ -7,12 +7,13 @@ import { getPageHeader } from './utils/pageHeader.js';
 import { loadSavedState, saveState, resetState } from './utils/storage.js';
 import { renderDocument } from './components/documentRenderer.js';
 import { initSectionEditor } from './components/sectionEditor.js';
-import { exportToPdf, exportToImage } from './utils/pdfGenerator.js';
+import { initDownloadMenu } from './utils/downloadMenu.js';
 import { fileToImages } from './utils/fileToImages.js';
 import { getMissingRequirements } from './utils/completeness.js';
 import { readApplicantDetailsFromPdf } from './utils/reimbursementFormReader.js';
 import { showToast } from './utils/toast.js';
 import { initTheme } from './utils/theme.js';
+import { initTemplateButton } from './utils/templateButton.js';
 
 let appState = loadSavedState();
 let sectionEditorController = null;
@@ -20,6 +21,19 @@ let currentZoom = 0.92;
 
 function initApp() {
   initTheme(); // pasang tombol tema & terapkan tema tersimpan
+  initTemplateButton(); // tombol Template Form di sebelah kiri Reset Form
+
+  // Judul di navbar: hanya "Reimbursement System" (logo sudah memuat nama HAKA AUTO)
+  const brandTitle = document.querySelector('.brand-title');
+  if (brandTitle) brandTitle.textContent = 'Reimbursement System';
+
+  // Satu tombol "Unduh" (PDF / PNG + pilih halaman) menggantikan dua tombol lama
+  initDownloadMenu({
+    validate: () => getMissingRequirements(appState),
+    getFilename: (ext) => getDocumentFilename(ext),
+    // "Halaman ini" = halaman lampiran yang sedang dibuka di editor (+ halaman form di depannya)
+    getActiveSheetIndex: () => (sectionEditorController ? sectionEditorController.getActivePageIdx() : 0) + formOffset()
+  });
   bindHeaderActions();
   bindZoomControls();
 
@@ -30,13 +44,11 @@ function initApp() {
       applyZoom(currentZoom);
     }
     sectionEditorController?.refreshCompletionPanel();
-    updateExportImageLabel();
     saveState(appState);
   });
 
   // Initial Document Render
   renderDocument(appState);
-  updateExportImageLabel();
   updateFormButtonLabel();
   setupViewportScrollSync();
 
@@ -48,18 +60,6 @@ function initApp() {
   }
 }
 
-function updateExportImageLabel() {
-  const labelEl = document.getElementById('label-export-image');
-  const btnExportImage = document.getElementById('btn-export-image');
-  const activeIdx = sectionEditorController ? sectionEditorController.getActivePageIdx() : 0;
-  const pageNum = activeIdx + 1;
-  if (labelEl) {
-    labelEl.textContent = `Unduh PNG (Hal ${pageNum})`;
-  }
-  if (btnExportImage) {
-    btnExportImage.title = `Unduh Halaman ${pageNum} sebagai Gambar PNG`;
-  }
-}
 function formOffset() {
   return appState.reimbursementForm?.enabled ? (appState.reimbursementForm.images?.length || 0) : 0;
 }
@@ -95,7 +95,6 @@ function setupViewportScrollSync() {
         if (rect.top <= canvasMidY && rect.bottom >= canvasMidY) {
           if (sectionEditorController && sectionEditorController.getActivePageIdx() !== pageIdx) {
             sectionEditorController.setActivePageIdx(pageIdx);
-            updateExportImageLabel();
           }
         }
       });
@@ -104,8 +103,6 @@ function setupViewportScrollSync() {
 }
 
 function bindHeaderActions() {
-  const btnExportPdf = document.getElementById('btn-export-pdf');
-  const btnExportImage = document.getElementById('btn-export-image');
   const btnResetSample = document.getElementById('btn-reset-sample');
   const gridSelect = document.getElementById('select-layout-grid');
   const fitSelect = document.getElementById('select-photo-fit');
@@ -146,27 +143,29 @@ function bindHeaderActions() {
         saveState(appState);
 
         try {
-          if (label) label.textContent = 'Membaca Nama & Dept...';
+          if (label) label.textContent = 'Membaca data form...';
           const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
           // PDF bertulisan asli: baca teksnya langsung. Gambar/foto: isi manual.
           const applicantDetails = isPdf
             ? await readApplicantDetailsFromPdf(file)
-            : { requesterName: '', department: '' };
-          const foundName = Boolean(applicantDetails.requesterName);
-          const foundDepartment = Boolean(applicantDetails.department);
+            : { requesterName: '', department: '', eventName: '' };
+          const foundLabels = [];
+          if (applicantDetails.requesterName) foundLabels.push('Nama');
+          if (applicantDetails.department) foundLabels.push('Dept/Divisi');
+          if (applicantDetails.eventName) foundLabels.push('Kegiatan');
 
-          if (foundName || foundDepartment) {
+          if (foundLabels.length) {
             sectionEditorController?.setApplicantDetails(applicantDetails);
-            showToast(
-              `Data ${foundName && foundDepartment ? 'Nama dan Dept/Divisi' : foundName ? 'Nama' : 'Dept/Divisi'} berhasil dibaca. Silakan periksa dan edit bila perlu.`,
-              'success'
-            );
+            const joined = foundLabels.length > 1
+              ? `${foundLabels.slice(0, -1).join(', ')} dan ${foundLabels.at(-1)}`
+              : foundLabels[0];
+            showToast(`Data ${joined} berhasil dibaca. Silakan periksa dan edit bila perlu.`, 'success');
           } else {
-            showToast('Form berhasil diunggah, tetapi Nama dan Dept/Divisi tidak terbaca. Silakan isi manual.', 'warning');
+            showToast('Form berhasil diunggah, tetapi Nama, Dept/Divisi, dan Kegiatan tidak terbaca. Silakan isi manual.', 'warning');
           }
         } catch (ocrError) {
           console.error('Gagal membaca Nama dan Dept/Divisi dari form:', ocrError);
-          showToast('Form berhasil diunggah, tetapi data Nama dan Dept/Divisi gagal dibaca. Silakan isi manual.', 'warning');
+          showToast('Form berhasil diunggah, tetapi data Nama, Dept/Divisi, dan Kegiatan gagal dibaca. Silakan isi manual.', 'warning');
         }
       } catch (err) {
         alert('Gagal memuat form: ' + err.message);
@@ -215,57 +214,6 @@ function bindHeaderActions() {
     });
   }
 
-  if (btnExportPdf) {
-    btnExportPdf.addEventListener('click', async () => {
-      const missingRequirements = getMissingRequirements(appState);
-      if (missingRequirements.length) {
-        alert(`Belum bisa mengunduh PDF. Lengkapi bagian berikut terlebih dahulu:\n\n${missingRequirements.map(item => `• ${item}`).join('\n')}`);
-        return;
-      }
-
-      const origText = btnExportPdf.innerHTML;
-      btnExportPdf.innerHTML = `<span style="font-size:11px;">Menyusun PDF...</span>`;
-      btnExportPdf.disabled = true;
-
-      try {
-        const filename = getDocumentFilename('pdf');
-        await exportToPdf('a4-document-preview', filename);
-      } catch (err) {
-        alert('Gagal membuat PDF: ' + err.message);
-      } finally {
-        btnExportPdf.innerHTML = origText;
-        btnExportPdf.disabled = false;
-      }
-    });
-  }
-
-  if (btnExportImage) {
-    btnExportImage.addEventListener('click', async () => {
-      const missingRequirements = getMissingRequirements(appState);
-      if (missingRequirements.length) {
-        alert(`Belum bisa mengunduh PNG. Lengkapi bagian berikut terlebih dahulu:\n\n${missingRequirements.map(item => `• ${item}`).join('\n')}`);
-        return;
-      }
-
-      const activeIdx = sectionEditorController ? sectionEditorController.getActivePageIdx() : 0;
-      const pageNum = activeIdx + 1;
-      const origText = btnExportImage.innerHTML;
-      btnExportImage.innerHTML = `<span style="font-size:11px;">Menyimpan Hal ${pageNum}...</span>`;
-      btnExportImage.disabled = true;
-
-      try {
-        const filename = getDocumentFilename('png', pageNum);
-        await exportToImage(activeIdx, filename);
-      } catch (err) {
-        alert('Gagal mengekspor gambar: ' + err.message);
-      } finally {
-        btnExportImage.innerHTML = origText;
-        btnExportImage.disabled = false;
-        updateExportImageLabel();
-      }
-    });
-  }
-
   if (btnResetSample) {
     btnResetSample.addEventListener('click', () => {
       if (confirm('Kosongkan semua isian formulir dan mulai dari awal?')) {
@@ -277,7 +225,6 @@ function bindHeaderActions() {
         sectionEditorController?.setActivePageIdx(0);
         renderDocument(appState);
         applyZoom(currentZoom);
-        updateExportImageLabel();
         updateFormButtonLabel();
         const canvas = document.getElementById('viewport-canvas');
         if (canvas) canvas.scrollTop = 0;

@@ -12,6 +12,88 @@ import { formatDateInputValue, parseDateInputValue } from '../utils/dateFormatte
 import { getPageRequirements } from '../utils/completeness.js';
 import { showToast } from '../utils/toast.js';
 
+// ---------------------------------------------------------------------------
+// Alat bantu editor teks (daftar & kursor)
+// ---------------------------------------------------------------------------
+
+// Posisi kursor terakhir di tiap kotak teks. Perlu karena memilih dari dropdown
+// membuat browser bisa kehilangan posisi kursor.
+const lastSelection = new WeakMap();
+
+document.addEventListener('selectionchange', () => {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+  const editor = node && node.closest ? node.closest('.rte-editor-box') : null;
+  if (editor) lastSelection.set(editor, sel.getRangeAt(0).cloneRange());
+});
+
+function restoreSelection(editor) {
+  const range = lastSelection.get(editor);
+  if (!range) return;
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+// Cari elemen (mis. 'li', 'ul') terdekat dari kursor, selama masih di dalam kotak teks
+function closestFromSelection(editor, selector) {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+  if (!node || !editor.contains(node)) return null;
+  const found = node.closest(selector);
+  return found && editor.contains(found) ? found : null;
+}
+
+function selectionIsInside(editor, selector) {
+  return Boolean(closestFromSelection(editor, selector));
+}
+
+// Terapkan gaya pada daftar tempat kursor berada. Kalau kursor belum di dalam
+// daftar bertipe itu, daftarnya dibuat dulu.
+function applyListStyle(editor, tagName, type) {
+  const selector = tagName.toLowerCase(); // 'ul' atau 'ol'
+  let list = closestFromSelection(editor, selector);
+  if (!list) {
+    document.execCommand(tagName === 'UL' ? 'insertUnorderedList' : 'insertOrderedList', false, null);
+    list = closestFromSelection(editor, selector);
+  }
+  if (list) list.style.listStyleType = type;
+}
+
+// Daftar font di editor keterangan. Semua font sistem Windows: tidak perlu diunduh,
+// jadi tidak membuat aplikasi berat. Lima nilai pertama sama dengan yang lama
+// supaya data yang sudah tersimpan tetap terbaca.
+const FONT_OPTIONS = [
+  { label: 'Arial', value: 'Arial, sans-serif' },
+  { label: 'Segoe UI', value: "'Segoe UI', sans-serif" },
+  { label: 'Calibri', value: 'Calibri, sans-serif' },
+  { label: 'Tahoma', value: 'Tahoma, sans-serif' },
+  { label: 'Verdana', value: 'Verdana, sans-serif' },
+  { label: 'Trebuchet MS', value: "'Trebuchet MS', sans-serif" },
+  { label: 'Inter', value: "'Inter', sans-serif" },
+  { label: 'Times New Roman', value: "'Times New Roman', serif" },
+  { label: 'Georgia', value: 'Georgia, serif' },
+  { label: 'Courier New', value: "'Courier New', monospace" }
+];
+
+const FONT_SIZE_OPTIONS = ['6.5pt', '7pt', '7.5pt', '8pt', '8.5pt', '9pt', '10pt', '11pt', '12pt'];
+
+// Gaya daftar seperti di Word
+const BULLET_STYLES = [
+  { value: 'disc', label: '\u25CF  Bulat penuh' },
+  { value: 'circle', label: '\u25CB  Bulat kosong' },
+  { value: 'square', label: '\u25A0  Kotak' }
+];
+const NUMBER_STYLES = [
+  { value: 'decimal', label: '1. 2. 3.' },
+  { value: 'lower-alpha', label: 'a. b. c.' },
+  { value: 'upper-alpha', label: 'A. B. C.' },
+  { value: 'lower-roman', label: 'i. ii. iii.' },
+  { value: 'upper-roman', label: 'I. II. III.' }
+];
+
 export function initSectionEditor(state, onStateChange) {
   const container = document.getElementById('sections-container');
   if (!container) return;
@@ -158,22 +240,12 @@ export function initSectionEditor(state, onStateChange) {
               <div class="rte-toolbar" data-page-idx="${activePageIdx}" data-sec-idx="${secIdx}">
                 <!-- Font Family -->
                 <select class="rte-select-font" title="Gaya Huruf / Font Family" data-page-idx="${activePageIdx}" data-sec-idx="${secIdx}">
-                  <option value="Arial, sans-serif" ${sec.fontFamily?.includes('Arial') ? 'selected' : ''}>Arial</option>
-                  <option value="'Inter', sans-serif" ${sec.fontFamily?.includes('Inter') ? 'selected' : ''}>Inter</option>
-                  <option value="'Times New Roman', serif" ${sec.fontFamily?.includes('Times') ? 'selected' : ''}>Times New Roman</option>
-                  <option value="'Courier New', monospace" ${sec.fontFamily?.includes('Courier') ? 'selected' : ''}>Courier New</option>
-                  <option value="'Trebuchet MS', sans-serif" ${sec.fontFamily?.includes('Trebuchet') ? 'selected' : ''}>Trebuchet MS</option>
+                  ${FONT_OPTIONS.map(f => `<option value="${escapeAttr(f.value)}" ${(sec.fontFamily || FONT_OPTIONS[0].value) === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
                 </select>
 
                 <!-- Font Size -->
                 <select class="rte-select-size" title="Ukuran Huruf / Font Size" data-page-idx="${activePageIdx}" data-sec-idx="${secIdx}">
-                  <option value="6.5pt" ${sec.fontSize === '6.5pt' ? 'selected' : ''}>6.5pt</option>
-                  <option value="7pt" ${sec.fontSize === '7pt' ? 'selected' : ''}>7pt</option>
-                  <option value="7.5pt" ${sec.fontSize === '7.5pt' || !sec.fontSize ? 'selected' : ''}>7.5pt (Pas)</option>
-                  <option value="8pt" ${sec.fontSize === '8pt' ? 'selected' : ''}>8pt</option>
-                  <option value="8.5pt" ${sec.fontSize === '8.5pt' ? 'selected' : ''}>8.5pt</option>
-                  <option value="9pt" ${sec.fontSize === '9pt' ? 'selected' : ''}>9pt</option>
-                  <option value="10pt" ${sec.fontSize === '10pt' ? 'selected' : ''}>10pt</option>
+                  ${FONT_SIZE_OPTIONS.map(size => `<option value="${size}" ${(sec.fontSize || '7.5pt') === size ? 'selected' : ''}>${size}${size === '7.5pt' ? ' (Pas)' : ''}</option>`).join('')}
                 </select>
 
                 <!-- Formatting Buttons -->
@@ -190,8 +262,29 @@ export function initSectionEditor(state, onStateChange) {
                   <button type="button" class="rte-btn" data-command="strikeThrough" title="Coret (Strikethrough)" data-page-idx="${activePageIdx}" data-sec-idx="${secIdx}">
                     <s>S</s>
                   </button>
-                  <button type="button" class="rte-btn" data-command="insertUnorderedList" title="Daftar Poin (Bullet List)" data-page-idx="${activePageIdx}" data-sec-idx="${secIdx}">
-                    &bull; List
+                </div>
+
+                <!-- Daftar: poin, nomor, dan indentasi (seperti Word) -->
+                <div class="rte-btn-group">
+                  <button type="button" class="rte-btn" data-command="insertUnorderedList" title="Daftar poin (bullet)" aria-label="Daftar poin">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/><path d="M10 6h11M10 12h11M10 18h11"/></svg>
+                  </button>
+                  <select class="rte-select-list" data-list-tag="UL" title="Gaya poin" aria-label="Gaya poin">
+                    <option value="">Poin</option>
+                    ${BULLET_STYLES.map(st => `<option value="${st.value}">${st.label}</option>`).join('')}
+                  </select>
+                  <button type="button" class="rte-btn" data-command="insertOrderedList" title="Daftar bernomor" aria-label="Daftar bernomor">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6h11M10 12h11M10 18h11"/><text x="1" y="8" font-size="7" fill="currentColor" stroke="none" font-family="Arial">1</text><text x="1" y="14" font-size="7" fill="currentColor" stroke="none" font-family="Arial">2</text><text x="1" y="20" font-size="7" fill="currentColor" stroke="none" font-family="Arial">3</text></svg>
+                  </button>
+                  <select class="rte-select-list" data-list-tag="OL" title="Gaya nomor" aria-label="Gaya nomor">
+                    <option value="">Nomor</option>
+                    ${NUMBER_STYLES.map(st => `<option value="${st.value}">${st.label}</option>`).join('')}
+                  </select>
+                  <button type="button" class="rte-btn" data-command="outdent" title="Kurangi indentasi (Shift+Tab)" aria-label="Kurangi indentasi">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H11M21 12h-6M21 18H11M7 8l-4 4 4 4"/></svg>
+                  </button>
+                  <button type="button" class="rte-btn" data-command="indent" title="Tambah indentasi (Tab)" aria-label="Tambah indentasi">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H11M21 12h-6M21 18H11M3 8l4 4-4 4"/></svg>
                   </button>
                 </div>
               </div>
@@ -320,7 +413,7 @@ export function initSectionEditor(state, onStateChange) {
 
             <div class="form-group">
               <label class="form-label" for="input-event-name">Nama Kegiatan / Agenda</label>
-              <input type="text" id="input-event-name" class="form-input font-medium" value="${escapeAttr(hdr.eventName)}" placeholder="Contoh: Persiapan H-1 Training Cabang di DPI" maxlength="30" />
+              <input type="text" id="input-event-name" class="form-input font-medium" value="${escapeAttr(hdr.eventName)}" placeholder="Contoh: Persiapan H-1 Training Cabang di DPI" maxlength="80" />
             </div>
 
             <!-- Customizable Subtitle (Branch / Unit) -->
@@ -536,7 +629,7 @@ export function initSectionEditor(state, onStateChange) {
     // Header Inputs (Settings Tab): tersimpan per halaman
     bindHeaderInput('input-requester', 'requesterName');
     bindDepartmentInput();
-    bindHeaderInput('input-event-name', 'eventName');
+    bindEventNameInput();
     bindHeaderInput('input-doc-subtitle', 'docSubtitle');
     bindHeaderInput('input-doc-title', 'docTitle');
     const categoryEl = document.getElementById('input-category');
@@ -654,20 +747,64 @@ export function initSectionEditor(state, onStateChange) {
       });
     });
 
-    // Rich Text Formatting Buttons
+    // Rich Text Formatting Buttons (tebal, miring, daftar, indentasi, dst.)
+    // Letak editor dibaca dari toolbar induknya, jadi tombol baru tidak perlu atribut tambahan.
+    function findEditorFor(element) {
+      const bar = element.closest('.rte-toolbar');
+      if (!bar) return null;
+      const pageIdx = parseInt(bar.dataset.pageIdx, 10);
+      const secIdx = parseInt(bar.dataset.secIdx, 10);
+      const editor = container.querySelector(`.rte-editor-box[data-page-idx="${pageIdx}"][data-sec-idx="${secIdx}"]`);
+      return editor ? { editor, pageIdx, secIdx } : null;
+    }
+
+    function syncEditorToState(pageIdx, secIdx, editor) {
+      if (!state.pages[pageIdx]?.sections[secIdx]) return;
+      state.pages[pageIdx].sections[secIdx].notesHtml = editor.innerHTML;
+      onStateChange(true);
+    }
+
+    // Klik tombol tidak boleh memindahkan fokus dari kotak teks, supaya teks yang diblok tetap terblok
     container.querySelectorAll('.rte-btn[data-command]').forEach(btn => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', (e) => {
-        const cmd = e.currentTarget.dataset.command;
-        const pageIdx = parseInt(e.currentTarget.dataset.pageIdx, 10);
-        const secIdx = parseInt(e.currentTarget.dataset.secIdx, 10);
-        const editor = container.querySelector(`.rte-editor-box[data-page-idx="${pageIdx}"][data-sec-idx="${secIdx}"]`);
-        
-        if (editor) {
-          editor.focus();
-          document.execCommand(cmd, false, null);
-          state.pages[pageIdx].sections[secIdx].notesHtml = editor.innerHTML;
-          onStateChange(true);
-        }
+        const found = findEditorFor(e.currentTarget);
+        if (!found) return;
+        const { editor, pageIdx, secIdx } = found;
+        editor.focus();
+        restoreSelection(editor);
+        document.execCommand(e.currentTarget.dataset.command, false, null);
+        syncEditorToState(pageIdx, secIdx, editor);
+      });
+    });
+
+    // Gaya daftar (bulat/kotak/angka/huruf/romawi) pada daftar tempat kursor berada
+    container.querySelectorAll('.rte-select-list').forEach(sel => {
+      sel.addEventListener('change', (e) => {
+        const type = e.target.value;
+        const tagName = e.target.dataset.listTag; // 'UL' atau 'OL'
+        const found = findEditorFor(e.target);
+        e.target.value = ''; // kembali ke label "Poin" / "Nomor" supaya bisa dipilih lagi
+        if (!type || !found) return;
+
+        const { editor, pageIdx, secIdx } = found;
+        editor.focus();
+        restoreSelection(editor);
+        applyListStyle(editor, tagName, type);
+        syncEditorToState(pageIdx, secIdx, editor);
+      });
+    });
+
+    // Tab / Shift+Tab di dalam daftar = tambah / kurangi level (seperti di Word)
+    container.querySelectorAll('.rte-editor-box').forEach(editor => {
+      editor.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (!selectionIsInside(editor, 'li')) return; // di luar daftar: Tab berpindah fokus seperti biasa
+        e.preventDefault();
+        document.execCommand(e.shiftKey ? 'outdent' : 'indent', false, null);
+        const pageIdx = parseInt(editor.dataset.pageIdx, 10);
+        const secIdx = parseInt(editor.dataset.secIdx, 10);
+        syncEditorToState(pageIdx, secIdx, editor);
       });
     });
 
@@ -796,8 +933,8 @@ export function initSectionEditor(state, onStateChange) {
       id: 'page-' + Date.now(),
       title: `Halaman ${nextNum}`,
       layoutGrid: defaultLayout,
-      // Salin header halaman terakhir, tapi kegiatan & tanggal dikosongkan
-      header: { ...prevHeader, eventName: '', eventDate: '' },
+      // Salin header halaman terakhir (termasuk Nama Kegiatan); hanya tanggal yang dikosongkan
+      header: { ...prevHeader, eventDate: '' },
       sections: [
         {
           id: `sec-p${nextNum}-1`,
@@ -887,6 +1024,25 @@ export function initSectionEditor(state, onStateChange) {
     });
   }
 
+  // Nama Kegiatan: ikut ke semua halaman. Halaman lain ikut berubah selama isinya
+  // masih sama dengan nama sebelumnya (atau kosong); kalau sudah sengaja dibedakan, dibiarkan.
+  function bindEventNameInput() {
+    const el = document.getElementById('input-event-name');
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      const page = state.pages[activePageIdx];
+      if (!page) return;
+      const header = ensurePageHeader(state, page);
+      const oldName = header.eventName || '';
+      const newName = e.target.value;
+      state.pages.forEach(p => {
+        const h = ensurePageHeader(state, p);
+        if (p === page || !h.eventName || h.eventName === oldName) h.eventName = newName;
+      });
+      onStateChange(true);
+    });
+  }
+
   // Departemen/Divisi: kalau Sub-Judul masih otomatis, ia ikut menyesuaikan (huruf kapital)
   function bindDepartmentInput() {
     const el = document.getElementById('input-dept');
@@ -949,11 +1105,12 @@ export function initSectionEditor(state, onStateChange) {
     renderEditor,
     refreshCompletionPanel,
     addNewPageWith3Sections,
-    setApplicantDetails: ({ requesterName, department }) => {
+    setApplicantDetails: ({ requesterName, department, eventName }) => {
       state.pages.forEach(page => {
         const header = ensurePageHeader(state, page);
         const subtitleIsAuto = isSubtitleAuto(header); // cek sebelum department berubah
         if (requesterName) header.requesterName = requesterName;
+        if (eventName) header.eventName = eventName;
         if (department) {
           header.department = department;
           if (subtitleIsAuto) header.docSubtitle = buildSubtitle(department);
