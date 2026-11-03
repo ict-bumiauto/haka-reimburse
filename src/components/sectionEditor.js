@@ -296,6 +296,7 @@ export function initSectionEditor(state, onStateChange) {
                 data-page-idx="${activePageIdx}" 
                 data-sec-idx="${secIdx}"
                 placeholder="Tulis keterangan bebas di sini..."
+                style="font-family: ${escapeAttr(sec.fontFamily || FONT_OPTIONS[0].value)};"
               >${sec.notesHtml || ''}</div>
             </div>
 
@@ -428,6 +429,7 @@ export function initSectionEditor(state, onStateChange) {
             <div class="form-group">
               <label class="form-label" for="input-doc-subtitle">Nama Departemen/Cabang</label>
               <input type="text" id="input-doc-subtitle" class="form-input font-medium text-teal" value="${escapeAttr(hdr.docSubtitle)}" placeholder="(NAMA CABANG/DEPARTEMEN) - PT BUMI HIJAU MOTOR" aria-describedby="input-doc-subtitle-help" />
+              <small class="form-help-text" id="input-doc-subtitle-help">Isi teks lengkap yang akan tercetak di bawah kategori, termasuk nama perusahaan bila diperlukan.</small>
             </div>
 
             <div class="controls-grid-2">
@@ -730,6 +732,9 @@ export function initSectionEditor(state, onStateChange) {
         const secIdx = parseInt(e.target.dataset.secIdx, 10);
         if (state.pages[pageIdx]?.sections[secIdx]) {
           state.pages[pageIdx].sections[secIdx].fontFamily = e.target.value;
+          // Kotak editor ikut memakai font yang dipilih supaya langsung terlihat
+          const box = container.querySelector(`.rte-editor-box[data-page-idx="${pageIdx}"][data-sec-idx="${secIdx}"]`);
+          if (box) box.style.fontFamily = e.target.value;
           onStateChange(true);
         }
       });

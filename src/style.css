@@ -1703,3 +1703,14 @@ button.badge-color-button:hover { filter: brightness(0.94); }
     page-break-after: avoid !important;
   }
 }
+
+/* Font keterangan: ikut pilihan di toolbar. Teks hasil paste / editan sering membawa
+   font-family sendiri (mis. Arial) di dalam <span> atau <font>; di sini semuanya
+   dipaksa mewarisi font & ukuran yang dipilih untuk section tersebut. */
+.section-notes-box.compact-fit *,
+.rte-editor-box * {
+  font-family: inherit !important;
+}
+.section-notes-box.compact-fit * {
+  font-size: inherit !important;
+}
