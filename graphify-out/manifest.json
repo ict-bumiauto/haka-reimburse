@@ -1,0 +1,146 @@
+{
+  ".github/prompts/ui-ux-pro-max/scripts/core.py": {
+    "mtime": 1794743936.4072306,
+    "seen": 1794744694.2239788,
+    "ast_hash": "50e4dec705c13cc69d328c15dfbed37b",
+    "semantic_hash": "50e4dec705c13cc69d328c15dfbed37b"
+  },
+  ".github/prompts/ui-ux-pro-max/scripts/design_system.py": {
+    "mtime": 1794743936.4072306,
+    "seen": 1794744694.2239788,
+    "ast_hash": "5b7a5311730aead50b242164e6f95858",
+    "semantic_hash": "5b7a5311730aead50b242164e6f95858"
+  },
+  ".github/prompts/ui-ux-pro-max/scripts/search.py": {
+    "mtime": 1794743936.4082305,
+    "seen": 1794744694.2239788,
+    "ast_hash": "8c7e35426fe8f6f3ed91e9dce0ed7af1",
+    "semantic_hash": "8c7e35426fe8f6f3ed91e9dce0ed7af1"
+  },
+  "package.json": {
+    "mtime": 1794743936.4627392,
+    "seen": 1794744694.2239788,
+    "ast_hash": "95fe134b3b03a6881512326daa723115",
+    "semantic_hash": "95fe134b3b03a6881512326daa723115"
+  },
+  "src/components/documentRenderer.js": {
+    "mtime": 1794743936.465739,
+    "seen": 1794744694.2239788,
+    "ast_hash": "eea27f4f4cb894634b89db2e76f70335",
+    "semantic_hash": "eea27f4f4cb894634b89db2e76f70335"
+  },
+  "src/components/sectionEditor.js": {
+    "mtime": 1794743936.4667397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "0e9097105b06e15de9b3f0e8d6f582b4",
+    "semantic_hash": "0e9097105b06e15de9b3f0e8d6f582b4"
+  },
+  "src/data/initialData.js": {
+    "mtime": 1794743936.4667397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "8f1be87d50c0415710d86136c32a9ff6",
+    "semantic_hash": "8f1be87d50c0415710d86136c32a9ff6"
+  },
+  "src/main.js": {
+    "mtime": 1794743936.4677396,
+    "seen": 1794744694.2239788,
+    "ast_hash": "0c82a07879680ef45e80d0e52313769d",
+    "semantic_hash": "0c82a07879680ef45e80d0e52313769d"
+  },
+  "src/utils/Downloadmenu.js": {
+    "mtime": 1794743936.4687405,
+    "seen": 1794744694.2239788,
+    "ast_hash": "a92801cdbc4a8c86016ee689a23298bc",
+    "semantic_hash": "a92801cdbc4a8c86016ee689a23298bc"
+  },
+  "src/utils/Exportpages.js": {
+    "mtime": 1794743936.4697397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "722cceeaa4b869798fd30e9d37facbfc",
+    "semantic_hash": "722cceeaa4b869798fd30e9d37facbfc"
+  },
+  "src/utils/completeness.js": {
+    "mtime": 1794743936.4697397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "ee7f02d47613db73acdc5d45293155df",
+    "semantic_hash": "ee7f02d47613db73acdc5d45293155df"
+  },
+  "src/utils/dateFormatter.js": {
+    "mtime": 1794743936.4697397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "458a32612e6bf215486e1492a368ea21",
+    "semantic_hash": "458a32612e6bf215486e1492a368ea21"
+  },
+  "src/utils/fileToImages.js": {
+    "mtime": 1794743936.4707382,
+    "seen": 1794744694.2239788,
+    "ast_hash": "a79b8f6fad3490f836e94151a22f4c72",
+    "semantic_hash": "a79b8f6fad3490f836e94151a22f4c72"
+  },
+  "src/utils/pageHeader.js": {
+    "mtime": 1794743936.4717383,
+    "seen": 1794744694.2239788,
+    "ast_hash": "7a0a2f8581bebf27d0075f7e79eb19a0",
+    "semantic_hash": "7a0a2f8581bebf27d0075f7e79eb19a0"
+  },
+  "src/utils/pdfGenerator.js": {
+    "mtime": 1794743936.4717383,
+    "seen": 1794744694.2239788,
+    "ast_hash": "783458e8379d74cdb84e28f4f25d7b0d",
+    "semantic_hash": "783458e8379d74cdb84e28f4f25d7b0d"
+  },
+  "src/utils/reimbursementFormReader.js": {
+    "mtime": 1794743936.4717383,
+    "seen": 1794744694.2239788,
+    "ast_hash": "b527b542ce113efa805d0504c1103557",
+    "semantic_hash": "b527b542ce113efa805d0504c1103557"
+  },
+  "src/utils/storage.js": {
+    "mtime": 1794743936.4727397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "f5e8f8c5844764efffda8a2ec379138a",
+    "semantic_hash": "f5e8f8c5844764efffda8a2ec379138a"
+  },
+  "src/utils/templateButton.js": {
+    "mtime": 1794743936.4727397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "bce20ad93af0ed4407c5ef8071942318",
+    "semantic_hash": "bce20ad93af0ed4407c5ef8071942318"
+  },
+  "src/utils/theme.js": {
+    "mtime": 1794743936.4727397,
+    "seen": 1794744694.2239788,
+    "ast_hash": "c332a7de6986b8c0a86529aca7f92515",
+    "semantic_hash": "c332a7de6986b8c0a86529aca7f92515"
+  },
+  "src/utils/toast.js": {
+    "mtime": 1794743936.473739,
+    "seen": 1794744694.2239788,
+    "ast_hash": "98c1dc8c01122405239465e7ffe6e266",
+    "semantic_hash": "98c1dc8c01122405239465e7ffe6e266"
+  },
+  "vite.config.js": {
+    "mtime": 1794743936.473739,
+    "seen": 1794744694.2239788,
+    "ast_hash": "57d4b39337a3e8b72fce2280a70a6331",
+    "semantic_hash": "57d4b39337a3e8b72fce2280a70a6331"
+  },
+  ".github/prompts/ui-ux-pro-max/PROMPT.md": {
+    "mtime": 1794743936.3952281,
+    "seen": 1794744694.2239788,
+    "ast_hash": "9a49d6677669c1b4d9ec1b7301de9943",
+    "semantic_hash": "9a49d6677669c1b4d9ec1b7301de9943"
+  },
+  "index.html": {
+    "mtime": 1794743936.4617398,
+    "seen": 1794744694.2239788,
+    "ast_hash": "1ccdd2ba57a5c85659586479eec3df15",
+    "semantic_hash": "1ccdd2ba57a5c85659586479eec3df15"
+  },
+  "public/assets/haka-auto-logo.png": {
+    "mtime": 1794743936.4637413,
+    "seen": 1794744694.2239788,
+    "ast_hash": "ca055016359a7b8aa85593ddcdeaccd8",
+    "semantic_hash": "ca055016359a7b8aa85593ddcdeaccd8"
+  }
+}

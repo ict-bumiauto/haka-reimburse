@@ -7,7 +7,7 @@ import { getPageHeader } from './utils/pageHeader.js';
 import { loadSavedState, saveState, resetState } from './utils/storage.js';
 import { renderDocument } from './components/documentRenderer.js';
 import { initSectionEditor } from './components/sectionEditor.js';
-import { initDownloadMenu } from './utils/downloadMenu.js';
+import { initDownloadMenu } from './utils/Downloadmenu.js';
 import { fileToImages } from './utils/fileToImages.js';
 import { getMissingRequirements } from './utils/completeness.js';
 import { readApplicantDetailsFromPdf } from './utils/reimbursementFormReader.js';
