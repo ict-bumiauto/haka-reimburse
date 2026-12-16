@@ -31,6 +31,7 @@ function initApp() {
   initDownloadMenu({
     validate: () => getMissingRequirements(appState),
     getFilename: (ext) => getDocumentFilename(ext),
+    getDefaultName: () => getDefaultBaseName(),
     // "Halaman ini" = halaman lampiran yang sedang dibuka di editor (+ halaman form di depannya)
     getActiveSheetIndex: () => (sectionEditorController ? sectionEditorController.getActivePageIdx() : 0) + formOffset()
   });
@@ -241,6 +242,19 @@ function getDocumentFilename(ext, pageNum = null) {
   const date = (h.eventDate || today).replace(/[^a-zA-Z0-9_-]/g, '_');
   const pageSuffix = pageNum ? `_Hal_${pageNum}` : '';
   return `Lampiran_Reimburse_HAKA_AUTO_${req}_${date}${pageSuffix}.${ext}`;
+}
+
+// Nama file otomatis: Reimbursement-Nama_Nama Kegiatan_Tanggal (bagian yang kosong dilewati).
+// Contoh: Reimbursement-Hilmi Al Biruni_Reimbursement Hotel Pak Rachmayadi Kamba_16-12-2026
+function getDefaultBaseName() {
+  const h = getPageHeader(appState, appState.pages?.[0]);
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(h.eventDate || '');
+  const parts = [
+    h.requesterName,
+    h.eventName,
+    date ? `${date[3]}-${date[2]}-${date[1]}` : ''
+  ].map(part => String(part || '').trim()).filter(Boolean);
+  return parts.length ? `Reimbursement-${parts.join('_')}` : 'Reimbursement';
 }
 
 function bindZoomControls() {
