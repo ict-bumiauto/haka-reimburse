@@ -6,7 +6,7 @@
  * Menu dipasang lewat JavaScript menggantikan dua tombol lama
  * (#btn-export-pdf dan #btn-export-image), jadi index.html tidak perlu diubah.
  */
-import { getSheets, exportPagesToPdf, exportPagesToPng } from './Exportpages.js';
+import { getSheets, exportPagesToPdf, exportPagesToPng } from './exportPages.js';
 
 const DOWNLOAD_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>';
 const CHEVRON_ICON = '<svg class="download-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -51,7 +51,68 @@ function describeNumbers(numbers) {
   return parts.join(', ');
 }
 
-export function initDownloadMenu({ validate, getFilename, getActiveSheetIndex }) {
+// Bersihkan teks nama file: buang karakter terlarang di Windows, rapikan spasi,
+// dan hapus ekstensi .pdf/.png bila user mengetiknya sendiri.
+function cleanFilename(text) {
+  return String(text || '')
+    .replace(/\.(pdf|png)$/i, '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/ ?_ ?/g, '_')
+    .replace(/^[\s.]+|[\s.]+$/g, '')
+    .slice(0, 150);
+}
+
+// Jendela "Simpan sebagai": nama sudah terisi sesuai format, user boleh mengeditnya
+// sebelum file diunduh. Mengembalikan nama (tanpa ekstensi) atau null kalau dibatalkan.
+function askFilename({ defaultName, ext, pageCount }) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'rename-overlay';
+    overlay.innerHTML = `
+      <div class="rename-dialog" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+        <h2 class="rename-title" id="rename-title">Simpan sebagai</h2>
+        <p class="rename-sub">Ubah nama file jika perlu, lalu tekan Unduh.</p>
+        <div class="download-filename">
+          <input type="text" class="form-input" id="rename-input" autocomplete="off" spellcheck="false" maxlength="150" aria-label="Nama file" />
+          <span class="download-ext">.${ext}</span>
+        </div>
+        <p class="download-hint" id="rename-hint">${pageCount > 1 && ext === 'png' ? 'Tiap halaman diberi tambahan _Hal_1, _Hal_2, dst. di belakang nama.' : 'Format otomatis: Reimbursement-Nama_Nama Kegiatan_Tanggal.'}</p>
+        <div class="rename-actions">
+          <button type="button" class="btn btn-outline" id="rename-cancel">Batal</button>
+          <button type="button" class="btn btn-primary" id="rename-ok">Unduh</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+
+    const input = overlay.querySelector('#rename-input');
+    input.value = cleanFilename(defaultName);
+    input.focus();
+    input.select();
+
+    const finish = (value) => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      resolve(value);
+    };
+    const confirm = () => {
+      const name = cleanFilename(input.value);
+      if (!name) { input.classList.add('is-invalid'); input.focus(); return; }
+      finish(name);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); finish(null); }
+      else if (e.key === 'Enter') { e.preventDefault(); confirm(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    input.addEventListener('input', () => input.classList.remove('is-invalid'));
+    overlay.querySelector('#rename-ok').addEventListener('click', confirm);
+    overlay.querySelector('#rename-cancel').addEventListener('click', () => finish(null));
+    overlay.addEventListener('pointerdown', (e) => { if (e.target === overlay) finish(null); });
+  });
+}
+
+export function initDownloadMenu({ validate, getFilename, getDefaultName, getActiveSheetIndex }) {
   const actions = document.querySelector('.nav-actions');
   if (!actions || document.getElementById('btn-download')) return;
 
@@ -111,7 +172,6 @@ export function initDownloadMenu({ validate, getFilename, getActiveSheetIndex })
   const currentLabel = root.querySelector('#download-current-label');
   const hint = root.querySelector('#download-hint');
   const runButton = root.querySelector('#btn-download-run');
-
   let busy = false;
 
   const format = () => root.querySelector('input[name="download-format"]:checked').value;
@@ -206,17 +266,25 @@ export function initDownloadMenu({ validate, getFilename, getActiveSheetIndex })
       return;
     }
 
+    // Tanya nama file dulu (terisi otomatis, bisa diedit); Batal = tidak jadi unduh
+    const chosen = await askFilename({
+      defaultName: getDefaultName ? getDefaultName() : '',
+      ext: format(),
+      pageCount: numbers.length
+    });
+    if (!chosen) return;
+
     const indexes = numbers.map(n => n - 1);
     busy = true;
     refresh();
 
     try {
       if (format() === 'pdf') {
-        await exportPagesToPdf(indexes, getFilename('pdf'), (done, total) => {
+        await exportPagesToPdf(indexes, `${chosen}.pdf`, (done, total) => {
           runButton.textContent = `Menyusun halaman ${done} dari ${total}…`;
         });
       } else {
-        const baseName = getFilename('png');
+        const baseName = `${chosen}.png`;
         await exportPagesToPng(
           indexes,
           (pageNumber) => baseName.replace(/\.png$/i, `_Hal_${pageNumber}.png`),
