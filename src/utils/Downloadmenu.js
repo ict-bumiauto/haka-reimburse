@@ -6,7 +6,7 @@
  * Menu dipasang lewat JavaScript menggantikan dua tombol lama
  * (#btn-export-pdf dan #btn-export-image), jadi index.html tidak perlu diubah.
  */
-import { getSheets, exportPagesToPdf, exportPagesToPng } from './exportPages.js';
+import { getSheets, exportPagesToPdf, exportPagesToPng } from './Exportpages.js';
 
 const DOWNLOAD_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>';
 const CHEVRON_ICON = '<svg class="download-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
